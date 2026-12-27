@@ -9,25 +9,18 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import type { Dual } from "@/app/lib/dual";
+
+export { dual, localNumber, type Dual } from "@/app/lib/dual";
 
 export type Locale = "id" | "en";
-
-/**
- * A value that exists in both languages.
- *
- * Copy is stored as pairs rather than as keys pointing at a separate
- * dictionary. With a single translator and a few hundred strings, keeping the
- * two versions physically adjacent is what stops them drifting apart — you
- * cannot edit the Indonesian and forget the English when they are one line
- * from each other.
- */
-export type Dual<T = string> = { id: T; en: T };
-
-export const dual = <T,>(id: T, en: T): Dual<T> => ({ id, en });
 
 const STORAGE_KEY = "portfolio-locale";
 const DEFAULT_LOCALE: Locale = "id";
 const EVENT = "portfolio-locale-change";
+
+/** The choice made on this page, for browsers that block storage. */
+let chosen: Locale | null = null;
 
 function isLocale(value: unknown): value is Locale {
   return value === "id" || value === "en";
@@ -60,8 +53,8 @@ function getSnapshot(): Locale {
     // No stored choice yet: take the browser's own preference once.
     return navigator.language?.toLowerCase().startsWith("id") ? "id" : "en";
   } catch {
-    // Storage blocked (private mode, blocked cookies) — the default still works.
-    return DEFAULT_LOCALE;
+    // Storage blocked (private mode, blocked cookies): the switch still works.
+    return chosen ?? DEFAULT_LOCALE;
   }
 }
 
@@ -93,13 +86,26 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const locale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const setLocale = useCallback((next: Locale) => {
+    chosen = next;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Preference will not persist, but the switch below still re-renders.
     }
+    // Keep a `?lang=` address in step, or a reload would undo the switch.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("lang") && url.searchParams.get("lang") !== next) {
+      url.searchParams.set("lang", next);
+      window.history.replaceState(window.history.state, "", url);
+    }
     window.dispatchEvent(new Event(EVENT));
   }, []);
+
+  // A link such as `/?lang=en` opens in that language, so it can be shared.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    if (isLocale(asked)) setLocale(asked);
+  }, [setLocale]);
 
   // `lang` has to track the switch: screen readers pick pronunciation from it,
   // and it is what search engines read the page as.

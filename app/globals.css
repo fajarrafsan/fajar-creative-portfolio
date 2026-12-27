@@ -1,1379 +1,72 @@
 @import "tailwindcss";
 @import "./fonts.css";
 
+/* Three flat fields and two faces. Colour is always a whole area here, never a
+   glow, a gradient or a highlight behind a word. Lime belongs to Fajar; a large
+   project brings the colour of its own app (`colour` in content.ts). */
 @theme {
   --color-ink: #0b0d0c;
-  --color-ink-soft: #151815;
+  --color-ink-soft: #1a1e1b;
   --color-paper: #f0efe8;
   --color-paper-deep: #dad9d0;
   --color-acid: #d8ff3e;
-  --color-go: #67e8f9;
-  --color-java: #ff613c;
-  --color-violet: #8d73ff;
-  --color-blue: #397cff;
-
-  /* One step up from ink, so a dark panel can sit on a dark panel without going flat. */
-  --color-surface: #101312;
+  /* Only for a refused request. */
+  --color-refused: #ff613c;
 
   --font-sans: "Geist", ui-sans-serif, system-ui, Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
   --font-display: "Archivo", "Geist", ui-sans-serif, system-ui, Arial, sans-serif;
 
-  --animate-spin-slow: spin-slow 12s linear infinite;
-  --animate-spin-reverse: spin-reverse 18s linear infinite;
-  --animate-orbit: spin-slow 18s linear infinite;
-  --animate-contact-ring: spin-slow 24s linear infinite;
-  --animate-marquee: marquee 27s linear infinite;
-  --animate-marquee-reverse: marquee-reverse 33s linear infinite;
-  --animate-sheen: sheen 4.5s ease-in-out infinite;
-  --animate-pulse-dot: pulse-dot 2s ease-out infinite;
-  --animate-packet-x: packet-x 3.2s ease-in-out infinite;
-  --animate-packet-y: packet-y 4.4s ease-in-out infinite 0.7s;
-  --animate-graph-packet-a: graph-packet-a 3.4s ease-in-out infinite;
-  --animate-graph-packet-b: graph-packet-b 4s ease-in-out infinite 0.8s;
-  --animate-graph-packet-c: graph-packet-c 3.7s ease-in-out infinite 1.4s;
-
-  @keyframes spin-slow {
-    to { transform: rotate(360deg); }
-  }
-
-  @keyframes spin-reverse {
-    to { transform: rotate(-360deg); }
-  }
-
-  @keyframes marquee {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-50%, 0, 0); }
-  }
-
-  @keyframes marquee-reverse {
-    from { transform: translate3d(-50%, 0, 0); }
-    to { transform: translate3d(0, 0, 0); }
-  }
-
-  @keyframes sheen {
-    0%, 55% { transform: translateX(-120%); }
-    100% { transform: translateX(220%); }
-  }
-
-  @keyframes pulse-dot {
-    50% { box-shadow: 0 0 0 11px rgba(216, 255, 62, 0); }
-  }
-
-  @keyframes packet-x {
-    0%, 15% { transform: translateX(0); opacity: 0; }
-    30% { opacity: 1; }
-    85%, 100% { transform: translateX(var(--travel, 40vw)); opacity: 0; }
-  }
-
-  @keyframes packet-y {
-    0%, 15% { transform: translateY(0); opacity: 0; }
-    30% { opacity: 1; }
-    85%, 100% { transform: translateY(var(--travel, 40vw)); opacity: 0; }
-  }
-
-  @keyframes graph-packet-a {
-    0%, 15% { transform: translate(0, 0); opacity: 0; }
-    25% { opacity: 1; }
-    85%, 100% { transform: translate(18vw, 10vw); opacity: 0; }
-  }
-
-  @keyframes graph-packet-b {
-    0%, 15% { transform: translate(0, 0); opacity: 0; }
-    25% { opacity: 1; }
-    85%, 100% { transform: translate(16vw, -9vw); opacity: 0; }
-  }
-
-  @keyframes graph-packet-c {
-    0%, 15% { transform: translate(0, 0); opacity: 0; }
-    25% { opacity: 1; }
-    85%, 100% { transform: translate(18vw, -12vw); opacity: 0; }
-  }
+  /* From here up the poster is laid out as one composition. */
+  --breakpoint-desk: 1180px;
 }
 
-@utility stroke-text {
-  /* The stroke cannot use `currentColor`. This rule sets `color: transparent`
-     to hollow the glyphs out, and `currentColor` resolves to that same
-     transparent value — so the outline was transparent too and the text
-     painted nothing at all. Every heading using this ("Mengajar kembali.",
-     "fondasi rekayasa.", the contact line) was simply missing, on desktop as
-     well as mobile. The outline needs a colour of its own; `--stroke-ink` lets
-     a dark section pass in the paper tone instead. */
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--stroke-ink, var(--color-ink));
-  font-style: normal;
-}
-
-@media (max-width: 420px) {
-  .stroke-text {
-    -webkit-text-stroke-width: 1px;
-  }
-}
-
-/* Film grain. A single inline feTurbulence tile beats shipping a noise PNG and
-   keeps the flat dark panels from reading as plastic. */
-@utility grain {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-  opacity: 0.055;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+:root {
+  /* Side margin. On the poster it lines up with the stem of the F. */
+  --edge: clamp(20px, 2.222vw, 48px);
 }
 
 @utility font-display {
   font-family: var(--font-display);
-  font-feature-settings: "ss01", "cv01";
 }
 
-/* The technology feed is treated as a compact system rack rather than an ad
-   banner: fixed channel metadata gives the moving type a stable frame, while
-   the fade windows make each entry arrive and leave without clipped glyphs. */
-.tech-ticker-grid {
-  opacity: 0.72;
-  background-image:
-    linear-gradient(rgba(240, 239, 232, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 239, 232, 0.035) 1px, transparent 1px),
-    radial-gradient(circle at 14% 38%, rgba(216, 255, 62, 0.08), transparent 28%);
-  background-size: 100% 28px, 64px 100%, 100% 100%;
-}
-
-.marquee-window::before,
-.marquee-window::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  bottom: 0;
-  width: clamp(24px, 3.2vw, 58px);
-  pointer-events: none;
-}
-
-.marquee-window::before {
-  left: 0;
-  background: linear-gradient(90deg, var(--color-ink) 8%, transparent);
-}
-
-.marquee-window::after {
-  right: 0;
-  background: linear-gradient(270deg, var(--color-ink) 8%, transparent);
-}
-
-/* The CV desk owns nested scroll areas on desktop. A narrow, visible thumb
-   keeps long previews discoverable without bringing the browser's bright
-   default scrollbar into the dark editorial frame. */
-.cv-overlay [data-cv-scroll] {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(216 255 62 / 0.52) rgb(240 239 232 / 0.07);
-}
-
-.cv-overlay [data-cv-scroll]::-webkit-scrollbar {
-  width: 7px;
-}
-
-.cv-overlay [data-cv-scroll]::-webkit-scrollbar-track {
-  background: rgb(240 239 232 / 0.07);
-}
-
-.cv-overlay [data-cv-scroll]::-webkit-scrollbar-thumb {
-  background: rgb(216 255 62 / 0.52);
-}
-
-/* Header command rail: a quiet technical grid at rest, then an acid scan line
-   when the pointer or keyboard enters the navigation. Only opacity/transform
-   animate, so the header never shifts under the user's pointer. */
-.site-header-grid {
-  opacity: 0.42;
-  background-image:
-    linear-gradient(90deg, rgba(216, 255, 62, 0.08), transparent 16%, transparent 84%, rgba(216, 255, 62, 0.05)),
-    repeating-linear-gradient(90deg, transparent 0, transparent 63px, rgba(240, 239, 232, 0.035) 64px);
-  transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.site-header-scan {
-  box-shadow: 0 0 18px rgba(216, 255, 62, 0.34);
-  opacity: 0.78;
-  transform: scaleX(0.08);
-  transform-origin: left center;
-  transition:
-    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 200ms ease;
-}
-
-.site-header-frame:focus-within .site-header-grid {
-  opacity: 0.78;
-}
-
-.site-header-frame:focus-within .site-header-scan {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
-.mobile-nav-overlay {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(216 255 62 / 0.48) rgb(240 239 232 / 0.06);
-}
-
-.mobile-nav-overlay::-webkit-scrollbar {
-  width: 6px;
-}
-
-.mobile-nav-overlay::-webkit-scrollbar-track {
-  background: rgb(240 239 232 / 0.06);
-}
-
-.mobile-nav-overlay::-webkit-scrollbar-thumb {
-  background: rgb(216 255 62 / 0.48);
-}
-
-:where(#profile, #architecture, #frontend, #work, #stack, #tech, #experience, #education, #certificates, #contact) {
-  scroll-margin-top: calc(5.75rem + env(safe-area-inset-top));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .site-header-frame:hover .site-header-grid {
-    opacity: 0.78;
-  }
-
-  .site-header-frame:hover .site-header-scan {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-
-  .tech-ticker:hover .marquee-track {
-    animation-play-state: paused;
-  }
-}
-
-@media (max-width: 680px) {
-  .marquee-window::before,
-  .marquee-window::after {
-    width: 22px;
-  }
-
-  .tech-ticker-grid {
-    background-size: 100% 24px, 48px 100%, 100% 100%;
-  }
-
-  .site-header-grid {
-    background-size: 100% 100%, 48px 100%;
-  }
-
-  :where(#profile, #architecture, #frontend, #work, #stack, #tech, #experience, #education, #certificates, #contact) {
-    scroll-margin-top: calc(4.75rem + env(safe-area-inset-top));
-  }
-}
-
-/* Intro shutters share the live hero as their backdrop. Their fine grid keeps
-   the boot sequence technical while the opaque panels are closed; when they
-   lift, there is no second background layer to swap or flash. */
-.intro-shutter {
-  border-right: 1px solid rgba(240, 239, 232, 0.09);
-  background-color: var(--color-ink);
-  background-image:
-    linear-gradient(rgba(240, 239, 232, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 239, 232, 0.025) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(216, 255, 62, 0.025), transparent 30%, rgba(0, 0, 0, 0.18));
-  background-size: 100% 64px, 64px 100%, 100% 100%;
-  box-shadow: 12px 0 34px rgba(0, 0, 0, 0.18);
-}
-
-.intro-shutter:last-child {
-  border-right: 0;
-}
-
-.intro-shutter::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(216, 255, 62, 0.48), transparent);
-  opacity: 0.55;
-}
-
-@media (max-width: 420px) {
-  .intro-shutter {
-    background-size: 100% 48px, 48px 100%, 100% 100%;
-  }
-}
-
-/* Hero atmosphere. Inspired by the depth-first horizon and textured shader
-   patterns seen on 21st.dev, but built as a lightweight architectural studio
-   that belongs to this portfolio: one distant wall, one perspective floor,
-   a restrained acid lamp, and a few suspended glass planes. */
-.hero-atmosphere {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
-  background: #070907;
-}
-
-.hero-atmosphere--intro {
-  z-index: 1;
-}
-
-.hero-atmosphere-base,
-.hero-atmosphere-backplane,
-.hero-atmosphere-bloom,
-.hero-atmosphere-floor-wrap,
-.hero-atmosphere-horizon,
-.hero-atmosphere-vignette,
-.hero-atmosphere-beam {
-  position: absolute;
-}
-
-.hero-atmosphere-base {
-  inset: 0;
-  background:
-    radial-gradient(ellipse 72% 88% at 70% 45%, rgba(216, 255, 62, 0.13), rgba(216, 255, 62, 0.04) 42%, transparent 78%),
-    radial-gradient(ellipse 46% 54% at 14% 74%, rgba(141, 115, 255, 0.045), transparent 76%),
-    radial-gradient(ellipse 36% 42% at 46% 106%, rgba(255, 97, 60, 0.035), transparent 74%),
-    linear-gradient(108deg, #050705 0%, #070a07 42%, #0d120b 76%, #060806 100%);
-}
-
-.hero-atmosphere-backplane {
-  inset: 3% -6% 8%;
-  opacity: 0.22;
-  background-image:
-    linear-gradient(rgba(240, 239, 232, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 239, 232, 0.045) 1px, transparent 1px),
-    radial-gradient(circle, rgba(216, 255, 62, 0.11) 0 1px, transparent 1.2px);
-  background-size: 80px 80px, 80px 80px, 160px 160px;
-  mask-image: radial-gradient(ellipse 94% 100% at 66% 48%, rgba(0, 0, 0, 0.36) 0%, #000 46%, rgba(0, 0, 0, 0.7) 76%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 94% 100% at 66% 48%, rgba(0, 0, 0, 0.36) 0%, #000 46%, rgba(0, 0, 0, 0.7) 76%, transparent 100%);
-  will-change: transform;
-}
-
-.hero-atmosphere-beam {
-  z-index: 1;
-  right: 3%;
-  top: -28%;
-  width: 32%;
-  height: 126%;
-  border-radius: 50%;
-  clip-path: none;
-  background: linear-gradient(180deg, rgba(240, 239, 232, 0.09), rgba(216, 255, 62, 0.025) 48%, transparent 90%);
-  filter: blur(80px);
-  mix-blend-mode: screen;
-  opacity: 0.32;
-  transform: rotate(8deg);
-  animation: none;
-}
-
-.hero-atmosphere-bloom {
-  z-index: 1;
-  top: 2%;
-  right: -11%;
-  width: min(70vw, 1040px);
-  aspect-ratio: 1;
-  border-radius: 999px;
-  opacity: 0.62;
-  background: radial-gradient(circle, rgba(216, 255, 62, 0.135), rgba(216, 255, 62, 0.045) 34%, transparent 72%);
-  filter: blur(26px);
-  mix-blend-mode: screen;
-  will-change: transform;
-}
-
-.hero-atmosphere--hero .hero-atmosphere-bloom {
-  background:
-    radial-gradient(ellipse at 30% 38%, rgba(103, 232, 249, 0.12), transparent 48%),
-    radial-gradient(ellipse at 70% 55%, rgba(216, 255, 62, 0.14), transparent 62%);
-}
-
-.hero-atmosphere-floor-wrap {
-  z-index: 2;
-  inset: 58% -18% -30% 42%;
-  overflow: hidden;
-  mask-image: radial-gradient(ellipse 94% 90% at 68% 12%, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 92%);
-  -webkit-mask-image: radial-gradient(ellipse 94% 90% at 68% 12%, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 92%);
-  will-change: transform;
-}
-
-.hero-atmosphere-floor {
-  position: absolute;
-  inset: -18% -24%;
-  transform: perspective(980px) rotateX(65deg) scale(1.28);
-  transform-origin: 50% 0;
-  opacity: 0.28;
-  background-image:
-    linear-gradient(rgba(240, 239, 232, 0.065) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 239, 232, 0.055) 1px, transparent 1px);
-  background-size: 118px 74px, 118px 74px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.54) 44%, transparent 96%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.54) 44%, transparent 96%);
-}
-
-.hero-atmosphere-floor::after {
-  display: none;
-}
-
-.hero-atmosphere-horizon {
-  z-index: 3;
-  top: 58.5%;
-  left: 52%;
-  right: 2%;
-  height: 1px;
-  opacity: 0.5;
-  background: linear-gradient(90deg, transparent, rgba(240, 239, 232, 0.14) 36%, rgba(216, 255, 62, 0.42) 76%, transparent);
-  box-shadow: 0 0 18px rgba(216, 255, 62, 0.13);
-}
-
-.hero-atmosphere-horizon::before {
-  content: "";
-  position: absolute;
-  inset: -32px 4% -32px 34%;
-  opacity: 0.55;
-  background: radial-gradient(ellipse at center, rgba(216, 255, 62, 0.08), transparent 72%);
-  filter: blur(22px);
-}
-
-.hero-atmosphere-vignette {
-  z-index: 5;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(3, 5, 4, 0.3) 0%, rgba(3, 5, 4, 0.12) 38%, rgba(3, 5, 4, 0.035) 62%, transparent 82%),
-    radial-gradient(ellipse 126% 96% at 54% 46%, transparent 48%, rgba(2, 3, 2, 0.44) 100%);
-}
-
-.hero-system::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -8%;
-  pointer-events: none;
-  opacity: 0.72;
-  filter: blur(24px);
-  background: radial-gradient(circle, rgba(216, 255, 62, 0.14), rgba(216, 255, 62, 0.035) 46%, transparent 72%);
-}
-
-.hero-atmosphere--intro .hero-atmosphere-base {
-  background:
-    radial-gradient(ellipse 58% 76% at 72% 50%, rgba(216, 255, 62, 0.08), rgba(216, 255, 62, 0.024) 42%, transparent 78%),
-    linear-gradient(108deg, #050705, #080b08 56%, #0b0e0a 80%, #060806);
-}
-
-.hero-atmosphere--intro .hero-atmosphere-backplane {
-  opacity: 0.12;
-}
-
-.hero-atmosphere--intro .hero-atmosphere-floor-wrap {
-  inset: 62% -18% -28% 28%;
-  opacity: 0.72;
-}
-
-.hero-atmosphere--intro .hero-atmosphere-horizon {
-  top: 62.5%;
-  left: 42%;
-  opacity: 0.42;
-}
-
-.hero-atmosphere--intro .hero-atmosphere-bloom {
-  top: 14%;
-  right: -12%;
-  opacity: 0.42;
-}
-
-.hero-atmosphere--intro .hero-atmosphere-beam {
-  opacity: 0.28;
-}
-
-@media (max-width: 1000px) {
-  .hero-atmosphere-backplane {
-    opacity: 0.14;
-    background-size: 72px 72px, 72px 72px, 144px 144px;
-  }
-
-  .hero-atmosphere-floor-wrap {
-    inset: 64% -36% -25% 20%;
-  }
-
-  .hero-atmosphere-horizon {
-    top: 64.5%;
-    left: 28%;
-  }
-
-  .hero-atmosphere-bloom {
-    top: 44%;
-    right: -25%;
-    width: min(118vw, 820px);
-  }
-
-}
-
-@media (max-width: 680px) {
-  .hero-atmosphere-base {
-    background:
-      radial-gradient(ellipse 120% 54% at 58% 34%, rgba(216, 255, 62, 0.075), rgba(216, 255, 62, 0.018) 48%, transparent 84%),
-      radial-gradient(ellipse 90% 34% at 0% 68%, rgba(141, 115, 255, 0.035), transparent 78%),
-      linear-gradient(154deg, #050705, #090c09 58%, #070907);
-  }
-
-  .hero-atmosphere-backplane {
-    inset: 0 -18% auto;
-    height: min(76svh, 720px);
-    opacity: 0.15;
-    background-size: 56px 56px, 56px 56px, 112px 112px;
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.86), rgba(0, 0, 0, 0.58) 66%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.86), rgba(0, 0, 0, 0.58) 66%, transparent);
-  }
-
-  .hero-atmosphere-beam {
-    display: none;
-  }
-
-  .hero-atmosphere-floor-wrap {
-    display: none;
-  }
-
-  .hero-atmosphere-horizon {
-    display: none;
-  }
-
-  .hero-atmosphere-bloom {
-    display: none;
-  }
-
-  .hero-atmosphere-vignette {
-    background:
-      linear-gradient(180deg, rgba(3, 5, 4, 0.18), transparent 34%, rgba(2, 3, 2, 0.12) 74%, rgba(2, 3, 2, 0.52)),
-      radial-gradient(ellipse 150% 98% at 50% 46%, transparent 52%, rgba(2, 3, 2, 0.36) 100%);
-  }
-
-  .hero-system::before {
-    inset: -4%;
-    opacity: 0.58;
-    filter: blur(14px);
-  }
-
-  .hero-atmosphere--intro .hero-atmosphere-floor-wrap {
-    inset: 64% -68% -22% -24%;
-  }
-
-  .hero-atmosphere--intro .hero-atmosphere-horizon {
-    top: 64.5%;
-    left: 18%;
-  }
-
-  .hero-atmosphere--intro .hero-atmosphere-bloom {
-    top: 32%;
-    right: -42%;
-  }
-}
-
-/* Paper-section field. Inverse of the dark hairline grids: ink at low
-   opacity, a sparse tick tile, fiber grain, and a soft vignette. Sits
-   behind copy (`pointer-events: none`). Static — reduced-motion is a no-op. */
-.paper-field {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.paper-field-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(11, 13, 12, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 13, 12, 0.055) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 92% 78% at 50% 42%, #000 28%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 92% 78% at 50% 42%, #000 28%, transparent 100%);
-}
-
-.paper-field[data-variant="experience"] .paper-field-grid {
-  background-image:
-    linear-gradient(rgba(11, 13, 12, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 13, 12, 0.07) 1px, transparent 1px);
-}
-
-.paper-field-ticks {
-  position: absolute;
-  inset: 0;
-  opacity: 0.7;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='%230b0d0c' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M28 22v12M22 28h12'/%3E%3Cpath d='M168 74v12M162 80h12'/%3E%3Cpath d='M86 176v12M80 182h12'/%3E%3C/g%3E%3Cg fill='%230b0d0c' fill-opacity='.12'%3E%3Crect x='204' y='36' width='3' height='3'/%3E%3Crect x='48' y='118' width='3' height='3'/%3E%3Ccircle cx='196' cy='198' r='1.1'/%3E%3Ccircle cx='112' cy='44' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 240px 240px;
-  mask-image: radial-gradient(ellipse 88% 80% at 50% 45%, #000 18%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 88% 80% at 50% 45%, #000 18%, transparent 100%);
-}
-
-.paper-field-fiber {
-  position: absolute;
-  inset: 0;
-  opacity: 0.04;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.paper-field-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(11, 13, 12, 0.045) 100%);
-}
-
-.paper-field[data-variant="experience"] .paper-field-vignette {
-  background: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(11, 13, 12, 0.055) 100%);
-}
-
-/* MotionInk wraps architecture + frontend and only supplies the ink `text`
-   tone. Each stage paints its OWN `InkField` (architecture body, the sticky
-   pin viewport, the stacked layout) so the dark wash is confined to the
-   visible content and scrolls naturally — it is never stretched across the
-   frontend's long horizontal-pin track. */
-.motion-ink {
-  background-color: transparent;
-}
-
-.ink-field {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: visible;
-  pointer-events: none;
-  border: 0;
-  outline: none;
-  box-shadow: none;
-}
-
-.ink-field-grid,
-.ink-field-ticks,
-.ink-field-fiber,
-.ink-field-dust {
-  position: absolute;
-  inset: 0;
-  background-repeat: repeat;
-  background-position: 0 0;
-}
-
-.ink-field-grid {
-  background-image:
-    linear-gradient(rgba(240, 239, 232, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 239, 232, 0.028) 1px, transparent 1px);
-  background-size: 96px 96px;
-}
-
-.ink-field.is-live .ink-field-grid {
-  animation: ink-grid 18s ease-in-out infinite;
-  animation-delay: var(--ink-grid-delay, 0s);
-}
-
-@keyframes ink-grid {
-  0%,
-  100% {
-    opacity: 0.72;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.ink-field-ticks {
-  opacity: 0.38;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='none' stroke='%23f0efe8' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M42 36v10M37 41h10'/%3E%3Cpath d='M268 214v10M263 219h10'/%3E%3C/g%3E%3Cg fill='%23f0efe8' fill-opacity='.12'%3E%3Crect x='188' y='72' width='2' height='2'/%3E%3Ccircle cx='96' cy='288' r='1'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 360px 360px;
-}
-
-.ink-field-fiber {
-  opacity: 0.08;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='pulp'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23pulp)'/%3E%3C/svg%3E");
-}
-
-.ink-field.is-live .ink-field-fiber {
-  animation: ink-fiber 28s ease-in-out infinite;
-  animation-delay: var(--ink-fiber-delay, 0s);
-}
-
-@keyframes ink-fiber {
-  0%,
-  100% {
-    opacity: 0.07;
-  }
-  50% {
-    opacity: 0.11;
-  }
-}
-
-.ink-field-dust {
-  opacity: 0.055;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='dust'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23dust)'/%3E%3C/svg%3E");
-}
-
-.ink-field.is-live .ink-field-dust {
-  animation: ink-dust 22s ease-in-out infinite;
-  animation-delay: var(--ink-dust-delay, 0s);
-}
-
-@keyframes ink-dust {
-  0%,
-  100% {
-    opacity: 0.045;
-  }
-  50% {
-    opacity: 0.08;
-  }
-}
-
-/* Viewport-sampled light so both clones share one lamp — no brightness
-   jump at the architecture / frontend join. Not a floating orb. */
-.ink-field-leak {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 58% 42% at 36% 22%, rgba(216, 255, 62, 0.05), transparent 70%),
-    radial-gradient(ellipse 72% 48% at 54% 30%, rgba(240, 239, 232, 0.028), transparent 72%);
-}
-
-.ink-field.is-live .ink-field-leak {
-  animation: ink-breathe 16s ease-in-out infinite;
-  animation-delay: var(--ink-breathe-delay, 0s);
-}
-
-@keyframes ink-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.ink-field-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 52%, rgba(11, 13, 12, 0.16) 100%);
-}
-
-.system-showcase,
-#frontend,
-.frontend-pin,
-.frontend-stack {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-}
-
-.arch-token {
-  padding-inline: 4px;
-  color: var(--color-paper);
-  font-weight: 600;
-  font-style: normal;
-  background-image: linear-gradient(transparent 58%, rgba(216, 255, 62, 0.22) 58%);
-  background-repeat: no-repeat;
-  background-position: 0 88%;
-  background-size: 100% 42%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-/* Project deck. Each card pins itself with `position: sticky`, so the browser
-   owns the stacking and no JS runs while scrolling. Do not give
-   `.project-pin-shell` an overflow other than `visible`: that would make it a
-   scroll container, and the cards would then stick to it rather than to the
-   viewport. */
-
-.project-deck-progress {
-  pointer-events: none;
-}
-
-.project-pin-shell > .paper-field {
-  z-index: 0;
-}
-
-.project-card {
-  /* Static on purpose. This used to swap between a resting and an elevated
-     shadow as each card won the top of the stack, but box-shadow is a paint
-     property: every hand-off forced a full repaint of a ~700px card carrying a
-     70px blur, right at the moment the deck was moving fastest. Elevation is
-     carried by lift, scale and dim instead — all compositor-only — so the
-     scrub never leaves the GPU. */
-  box-shadow:
-    0 1px 0 rgba(11, 13, 12, 0.07),
-    0 32px 58px -28px rgba(11, 13, 12, 0.5);
-  overflow-x: clip;
-  transition:
-    border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.project-art::after {
-  content: "";
-  position: absolute;
-  z-index: 8;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(11, 13, 12, 0.2), transparent 24%, transparent 70%, rgba(11, 13, 12, 0.22)),
-    rgba(11, 13, 12, 0.02);
-  opacity: 1;
-  transition: background-color 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 340ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.project-art-media {
-  transform: scale(1);
-  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Keep the original webpage colors and masthead legible in screenshot covers. */
-.project-art[data-cover-kind="webpage"]::after {
-  background: none;
-}
-
-.project-viewport-rail,
-.project-view-mark,
-.project-active-edge {
-  transition:
-    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .project-card[data-project-state="past"] .project-art::after {
-    background-color: rgba(11, 13, 12, 0.34);
-  }
-
-  .project-card[data-project-state="past"] .project-viewport-rail {
-    opacity: 0.58;
-  }
-
-  .project-card[data-project-state="past"] .project-active-edge {
-    opacity: 0.55;
-  }
-
-  .project-card[data-project-state="future"] .project-active-edge {
-    opacity: 0.38;
-  }
-
-  .project-card[data-project-state="active"] .project-viewport-rail,
-  .project-card:is(:hover, :focus-within) .project-viewport-rail {
-    border-color: color-mix(in srgb, var(--color-acid) 48%, transparent);
-  }
-
-  .project-card:is(:hover, :focus-within) .project-art-media {
-    transform: scale(1.012);
-  }
-
-  .project-card:is(:hover, :focus-within) .project-view-mark {
-    color: var(--color-ink);
-    background: var(--color-acid);
-  }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .project-art:active::after {
-    background-color: rgba(11, 13, 12, 0.14);
-  }
-
-  .project-art:active .project-view-mark {
-    color: var(--color-ink);
-    background: var(--color-acid);
-  }
-}
-
-.project-progress-rail {
-  position: relative;
-  height: 2px;
-  min-width: 96px;
-  overflow: visible;
-  background: rgb(11 13 12 / 0.18);
-  border-radius: 999px;
-}
-
-.project-progress-fill {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--color-ink), color-mix(in srgb, var(--color-acid) 70%, var(--color-ink)));
-  opacity: 1;
-}
-
-.project-progress-head {
-  position: absolute;
-  top: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 999px;
-  background: var(--color-acid);
-  box-shadow:
-    0 0 0 1px var(--color-ink),
-    0 0 12px 2px color-mix(in srgb, var(--color-acid) 70%, transparent);
-}
-
-.project-source {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 2px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
-}
-
-/* Two-column body under the cover: copy on the left, actions on the right.
-   Number/title/note/metrics/tags share one left edge. Year/live/repo share
-   one right column. Subgrid keeps the header rule on a single baseline so
-   the old hanging index + 0.3fr aside cannot open a void in the middle. */
-.project-meta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  min-width: 0;
-  /* The generous bottom padding is load-bearing, not decoration. `.project-main`
-     and `.project-aside` are row subgrids, and a subgridded flex column reports
-     a smaller height than it renders — the card sized this row at 273px while it
-     drew 281px. That 8px put the stack chips and the last repository link past
-     the card's `overflow: hidden`, shaving their bottom border off. The slack
-     absorbs the discrepancy instead of relying on the measurement being right. */
-  padding: 1.15rem clamp(0.9rem, 1.6vw, 1.35rem) 1.75rem;
-  border-top: 2px solid var(--color-ink);
-}
-
-.project-main,
-.project-aside {
-  min-width: 0;
-}
-
-.project-kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.625rem;
-  margin: 0 0 0.5rem;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.project-number {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  flex-shrink: 0;
-}
-
-.project-kicker-rule {
-  display: block;
-  align-self: center;
-  width: 1.75rem;
-  height: 1px;
-  flex-shrink: 0;
-  background: currentColor;
-}
-
-.project-note {
-  display: -webkit-box;
+/* Section headings and project names. */
+@utility head {
   margin: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  font-size: 15px;
-  line-height: 1.55;
-  color: #3a3b36;
-}
-
-.project-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 1px;
-  list-style: none;
-  background: color-mix(in srgb, var(--color-ink) 82%, transparent);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.project-metric {
-  display: flex;
-  min-width: 0;
-  min-height: 54px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.6rem 0.72rem;
-  background: var(--color-ink-soft);
-}
-
-.project-metric-label {
-  color: rgb(240 239 232 / 0.62);
-  font-size: 11px;
-  line-height: 1.2;
-}
-
-.project-metric-value {
-  max-width: 100%;
-  color: var(--color-acid);
   font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 620;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  font-weight: 680;
+  line-height: 1.01;
+  letter-spacing: -0.035em;
+  word-spacing: 0.05em;
+  text-wrap: balance;
 }
 
-.project-stack-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+/* Sentences Fajar says out loud. */
+@utility say {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.project-tech {
-  border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent);
-  padding: 0.38rem 0.62rem;
-  font-size: 12px;
-  font-weight: 540;
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  text-transform: uppercase;
-  transition:
-    border-color 200ms ease,
-    background-color 200ms ease,
-    color 200ms ease;
-}
-
-.project-tech--primary {
-  border-color: color-mix(in srgb, var(--color-ink) 68%, transparent);
-  background: color-mix(in srgb, var(--color-acid) 72%, var(--color-paper));
-  color: var(--color-ink);
-  font-weight: 660;
-}
-
-.project-index-row[data-open="true"] > button {
-  background: color-mix(in srgb, var(--color-acid) 18%, transparent);
-}
-
-.project-year {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #4c4d46;
-}
-
-.project-year-value {
-  flex-shrink: 0;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+}
+
+@utility link {
   font-weight: 600;
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--color-ink);
-}
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: pointer;
 
-.project-copy-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  min-width: 0;
-}
-
-.project-actions {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-@media (min-width: 768px) {
-  .project-meta {
-    grid-template-columns: minmax(0, 1fr) 13.75rem;
-    /* The lower row must not shrink below its own content. With `minmax(0,
-       1fr)` it could, and did: the row was handed 140.5px while the stack
-       chips and repository links needed 145px, so they spilled 3px past the
-       card — which the card's `overflow: hidden` then sliced through, cutting
-       the bottom off the chips and the last link. `min-content` as the floor
-       lets the meta claim the height it actually needs; the artwork row above
-       is `1fr` and gives the space up. */
-    grid-template-rows: auto minmax(min-content, 1fr);
-    align-items: stretch;
-    column-gap: clamp(1.25rem, 2.4vw, 2rem);
-    row-gap: 0;
+  &:hover {
+    text-decoration-thickness: 4px;
   }
-
-  .project-main,
-  .project-aside {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-row: 1 / span 2;
-  }
-
-  .project-copy-head,
-  .project-year {
-    min-width: 0;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
-  }
-
-  .project-copy-body,
-  .project-actions {
-    padding-top: 0.85rem;
-  }
-
-  .project-actions {
-    justify-content: flex-end;
-  }
-
-  .project-note {
-    margin-bottom: 0.15rem;
-  }
-}
-
-/* The website itself is the cover. A full-height media column keeps its UI
-   readable instead of shrinking the whole page into a shallow horizontal strip. */
-@media (min-width: 1024px) {
-  .project-card[data-cover-layout="webpage"] {
-    grid-template-columns: minmax(0, 1.5fr) minmax(380px, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-height: 0;
-    border-top: 0;
-    border-left: 2px solid var(--color-ink);
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-main,
-  .project-card[data-cover-layout="webpage"] .project-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    grid-row: auto;
-  }
-
-  .project-card[data-cover-layout="webpage"] h3 {
-    font-size: clamp(32px, 3.4vw, 52px);
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-copy-body {
-    padding-top: 0;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-aside {
-    margin-top: auto;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-year {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-actions {
-    padding-top: 0;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-viewport-rail {
-    font-size: 9px;
-    letter-spacing: 0.06em;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-metric {
-    padding-inline: 0.5rem;
-  }
-}
-
-@media (min-width: 1024px) and (max-height: 820px) {
-  .project-card[data-cover-layout="webpage"] .project-meta {
-    gap: 0.75rem;
-    padding-block: 1rem;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-tech {
-    padding: 0.3rem 0.45rem;
-    font-size: 10px;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-main,
-  .project-card[data-cover-layout="webpage"] .project-aside {
-    gap: 0.5rem;
-  }
-
-  .project-card[data-cover-layout="webpage"] .project-metrics {
-    padding: 1px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (max-width: 767px) {
-  .project-art[data-cover-kind="webpage"] {
-    height: clamp(228px, 75vw, 340px) !important;
-    min-height: 0 !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .project-card[data-cover-layout="webpage"] .project-meta {
-    border-left: 0;
-    border-top: 2px solid var(--color-ink);
-  }
-}
-
-@media (min-width: 768px) and (max-height: 820px) {
-  .project-note {
-    -webkit-line-clamp: 2;
-  }
-
-  .project-metrics {
-    padding-block: 0.5rem;
-  }
-}
-
-@media (max-width: 767px) {
-  .project-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
-  }
-
-  .project-note {
-    margin-bottom: 0;
-    /* No clamp on phones. On desktop the card has a fixed height, so the note
-       has to be trimmed to fit — but here the card sits in normal flow and can
-       grow, and clamping only cost the reader the end of the sentence. The
-       description was cutting off mid-word ("lalu unduh e…"), which is the one
-       place a visitor actually learns what the project does. */
-    display: block;
-    overflow: visible;
-    -webkit-line-clamp: unset;
-  }
-}
-
-@keyframes hero-path-flow {
-  to {
-    stroke-dashoffset: -1;
-  }
-}
-
-.hero-path-flow {
-  animation: hero-path-flow 20s linear infinite;
-}
-
-/* Hero lede typography. The name gets an acid underline that draws itself in
-   once the intro overlay lifts (delay tuned to the lede block's own fade at
-   0.58s + 0.7s), and stack keywords carry a flat low-alpha highlighter band —
-   same flat-ink language as the node cards, not a neon glow. */
-.hero-lede-name {
-  background-image: linear-gradient(var(--color-acid), var(--color-acid));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0% 2px;
-  animation: hero-lede-sweep 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1.2s forwards;
-}
-
-@keyframes hero-lede-sweep {
-  to {
-    background-size: 100% 2px;
-  }
-}
-
-.hero-lede-token {
-  padding-inline: 3px;
-  background-image: linear-gradient(transparent 58%, rgba(216, 255, 62, 0.16) 58%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.hero-lede-token-go {
-  background-image: linear-gradient(transparent 58%, rgba(103, 232, 249, 0.16) 58%);
-}
-
-/* Profile body marks — Java and Go for backend, acid for frontend. Weight + color
-   so meaning does not rely on hue alone. */
-.profile-token {
-  padding-inline: 4px;
-  background-repeat: no-repeat;
-  background-position: 0 88%;
-  background-size: 0% 44%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.profile-token-java {
-  color: var(--color-ink);
-  background-image: linear-gradient(transparent 56%, rgba(255, 97, 60, 0.22) 56%);
-}
-
-.profile-token-react {
-  color: var(--color-ink);
-  background-image: linear-gradient(transparent 56%, rgba(216, 255, 62, 0.55) 56%);
-}
-
-@keyframes architecture-mote {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0.14;
-  }
-  50% {
-    transform: translate3d(var(--mote-x, 8px), var(--mote-y, -18px), 0);
-    opacity: 0.48;
-  }
-}
-
-.architecture-mote.is-live {
-  animation: architecture-mote var(--mote-dur, 12s) ease-in-out infinite;
-  animation-delay: var(--mote-delay, 0s);
-}
-
-/* Profile (paper) backdrop motes — same slow drift language as the dark-grid
-   motes, tuned for the light field: they rise slightly and pulse softly so
-   the modern aurora backdrop never reads as static. */
-@keyframes profile-mote {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0.1;
-  }
-  50% {
-    transform: translate3d(var(--mote-x, 6px), var(--mote-y, -20px), 0);
-    opacity: 0.5;
-  }
-}
-
-.profile-mote.is-live {
-  animation: profile-mote var(--mote-dur, 14s) ease-in-out infinite;
-  animation-delay: var(--mote-delay, 0s);
 }
 
 @layer base {
-  /* Set by CursorGlow once it mounts (fine pointers only). Static CSS must
-     never hide the native cursor: if the bundle fails to boot the class never
-     lands, and the visitor keeps a working pointer instead of an invisible one. */
-  html.has-custom-cursor,
-  html.has-custom-cursor * {
-    cursor: none;
-  }
-
   html {
     background: var(--color-ink);
     overflow-x: clip;
     scroll-behavior: smooth;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
   }
 
   body {
@@ -1382,16 +75,10 @@
     background: var(--color-ink);
     color: var(--color-paper);
     font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
     text-rendering: optimizeLegibility;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
+    -webkit-font-smoothing: antialiased;
   }
 
   a {
@@ -1402,19 +89,18 @@
   p,
   h1,
   h2,
-  h3 {
-    margin-block-start: 0;
+  h3,
+  dl,
+  dd,
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
   }
 
-  ::selection {
-    background: var(--color-acid);
-    color: var(--color-ink);
-  }
-
-  a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 5px;
+  ol,
+  ul {
+    list-style: none;
   }
 
   button {
@@ -1422,103 +108,778 @@
     color: inherit;
     background: none;
     border: 0;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
   }
 
-  /* Keyboard users land here first; it stays off-screen until focused. */
-  .skip-link {
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    z-index: 200;
-    padding: 12px 18px;
+  ::selection {
     background: var(--color-acid);
     color: var(--color-ink);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    transform: translateY(-200%);
-    transition: transform 200ms ease;
   }
 
-  .skip-link:focus-visible {
-    transform: translateY(0);
-  }
-}
-
-/* Failsafe: the head watchdog sets this when hydration never happened, so
-   Motion's server-rendered `initial` styles can't leave the page blank. */
-.motion-stalled [style*="opacity"] {
-  opacity: 1 !important;
-  transform: none !important;
-  clip-path: none !important;
-}
-
-.motion-stalled .intro-overlay {
-  display: none !important;
-}
-
-/* Motion writes the scroll-driven card choreography as inline styles, and the
-   stacking only makes sense on the pinned desktop stage. Below `md` the cards
-   sit in normal flow. Motion 11+ sets independent `translate` / `scale` /
-   `rotate` instead of the `transform` shorthand, so all four have to be
-   killed — otherwise later cards sit at translateY(108%) over the next section. */
-@media (max-width: 767px), (pointer: coarse) {
-  .frontend-pin {
-    display: none !important;
-    height: auto !important;
-    max-height: none !important;
-    position: relative !important;
-    overflow: visible !important;
+  .bg-acid ::selection,
+  .poster ::selection {
+    background: var(--color-ink);
+    color: var(--color-acid);
   }
 
-  #frontend {
-    height: auto !important;
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  dialog {
+    color: inherit;
   }
 }
 
-/* Pin is a transparent stage — the spanning motion-ink field sits behind. */
-.frontend-pin {
-  background: transparent;
-}
-
-@media (max-width: 767px) {
-  .frontend-pin {
-    display: none !important;
-    height: auto !important;
-  }
-
-  .project-card {
-    box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-ink) 16%, transparent);
-  }
-
-  .project-active-edge {
-    height: 2px;
-  }
-}
-
-.profile-token-go {
+/* Keyboard users land here first; it stays off-screen until focused. */
+.skip-link {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  padding: 14px 20px;
+  background: var(--color-paper);
   color: var(--color-ink);
-  background-image: linear-gradient(transparent 56%, rgba(6, 182, 212, 0.3) 56%);
+  font-weight: 600;
+  transform: translateY(-110%);
 }
 
-@media (hover: none), (pointer: coarse) {
-  .project-art-affordance {
-    display: none !important;
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+   Poster. Drawn on a 1440 x 900 sheet and scaled as one piece, so `--u` is one
+   unit of that sheet. The photo fills the notch right of "Fajar" and rests on
+   "Rafsan"; the feet of "Rafsan" stand on the section below.
+--------------------------------------------------------------------------- */
+.poster {
+  --u: calc(100vw / 1440);
+  position: relative;
+  overflow: hidden;
+  background: var(--color-acid);
+  color: var(--color-ink);
+}
+
+.poster-name {
+  display: block;
+  overflow: hidden;
+}
+
+.poster-name text {
+  font-family: var(--font-display);
+  font-size: 412.2px;
+  font-weight: 800;
+  font-variant-ligatures: none;
+  fill: currentColor;
+  text-rendering: geometricPrecision;
+  transform-box: fill-box;
+  animation: letter-up 760ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.poster-photo {
+  position: relative;
+  overflow: hidden;
+  animation: photo-down 900ms cubic-bezier(0.7, 0, 0.15, 1) 120ms both;
+}
+
+@keyframes letter-up {
+  from {
+    transform: translateY(112%);
   }
 }
 
-@media (max-width: 480px) {
-  .project-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@keyframes photo-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (min-width: 1180px) {
+  .poster {
+    /* Puts the stem of the F on the side margin, whatever the scale. */
+    --name-left: calc(var(--edge) - 32 * var(--u));
+    height: calc(900 * var(--u));
   }
 
-  .project-metric:last-child:nth-child(odd) {
+  .poster-nav {
+    width: calc(1009 * var(--u));
+    padding-right: calc(16 * var(--u));
+  }
+
+  .poster-say {
+    position: absolute;
+    top: calc(86 * var(--u));
+    left: var(--edge);
+    width: calc(552 * var(--u));
+    font-size: calc(32 * var(--u));
+  }
+
+  .poster-side {
+    position: absolute;
+    top: calc(87 * var(--u));
+    left: calc(595 * var(--u));
+    width: calc(398 * var(--u));
+  }
+
+  .poster-act {
+    margin-top: calc(26 * var(--u));
+  }
+
+  .poster-name {
+    position: absolute;
+    left: var(--name-left);
+    bottom: 0;
+    width: calc(1440 * var(--u));
+    height: calc(630 * var(--u));
+  }
+
+  .poster-photo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: calc(236 * var(--u));
+    left: calc(var(--name-left) + 1009 * var(--u));
+  }
+
+  .poster-photo img {
+    object-position: 45% 92%;
+  }
+}
+
+/* The mark opens as an F; the rest of the R is wiped in beside it, the way the
+   code slides over the interface further down. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-rest {
+    animation: logo-wipe 620ms cubic-bezier(0.7, 0, 0.15, 1) 260ms both;
+  }
+
+  header[inert] .logo-rest {
+    animation: none;
+  }
+
+  /* The first wipe stays in the list: taken out, it would play again when the
+     pointer leaves. */
+  .logo:hover .logo-rest {
+    animation:
+      logo-wipe 620ms cubic-bezier(0.7, 0, 0.15, 1) 260ms both,
+      logo-wipe-again 620ms cubic-bezier(0.7, 0, 0.15, 1);
+  }
+}
+
+@keyframes logo-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The same wipe under another name, so that hovering starts it over. */
+@keyframes logo-wipe-again {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* Where the bar takes over from the poster's own links. */
+.poster-mark {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.poster-sheet {
+  display: none;
+}
+
+/* Narrow and tall: the row of links only has the width of "Fajar". GitHub and
+   LinkedIn stay in the bar that follows the page and in the contact section. */
+@media (max-width: 1339px) and (max-aspect-ratio: 164 / 100) {
+  .poster-nav .outside {
+    display: none;
+  }
+}
+
+/* Most laptop windows are wider than the sheet is tall. There the name is sized
+   by the height instead, so both lines show at once, and the room this leaves
+   beside "Rafsan" takes the invitation. */
+@media (min-width: 1180px) and (min-aspect-ratio: 165 / 100) {
+  .poster {
+    --bar: 60px;
+    --u: min((100svh - 196px) / 630, (100vw - max(330px, 21vw)) / 1440);
+    height: 100svh;
+  }
+
+  .poster-nav {
+    width: 100%;
+    padding: 6px var(--edge) 0;
+  }
+
+  .poster-photo {
+    top: var(--bar);
+  }
+
+  .poster-photo img {
+    object-position: 50% 66%;
+  }
+
+  .poster-say {
+    top: calc(var(--bar) + 14px);
+    width: calc(985 * var(--u) - var(--edge));
+    font-size: calc(33 * var(--u) + 2px);
+  }
+
+  .poster-side {
+    top: auto;
+    right: var(--edge);
+    bottom: 22px;
+    left: calc(var(--name-left) + 1408 * var(--u) + 26px);
+    width: auto;
+    font-size: clamp(16px, 1.05vw, 26px);
+    line-height: 1.38;
+  }
+
+  .poster-act {
+    margin-top: 14px;
+  }
+}
+
+/* The poster is exactly one screen here, so it can wait while the sheet with
+   its own code is drawn over it. */
+@media (min-width: 1180px) and (min-aspect-ratio: 165 / 100) and (prefers-reduced-motion: no-preference) {
+  .poster-pin {
+    height: 190svh;
+  }
+
+  .poster-pin > .poster {
+    position: sticky;
+    top: 0;
+  }
+
+  .poster-mark {
+    top: 42svh;
+  }
+
+  .poster-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    overflow: hidden;
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .poster-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: var(--color-acid);
+  }
+
+  .poster-sheet .poster-photo {
+    animation: none;
+  }
+
+  .poster-sheet .code {
+    font-size: clamp(10.5px, min(1.02vw, 1.72svh), 19px);
+    line-height: 1.6;
+  }
+
+  .poster-sheet .poster-photo .code-line > b {
+    width: 3em;
+  }
+}
+
+.poster-name-still {
+  overflow: visible;
+}
+
+.poster-name-still text {
+  animation: none;
+}
+
+.poster-name-still .poster-spots text {
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  fill: var(--color-acid);
+}
+
+/* ---------------------------------------------------------------------------
+   The sheet of code that slides over the interface.
+--------------------------------------------------------------------------- */
+.stage {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(12.5px, 1.04vw, 16px);
+  line-height: 1.72;
+  tab-size: 4;
+}
+
+.code-line {
+  display: block;
+  white-space: pre;
+}
+
+.code-line > b {
+  display: inline-block;
+  width: 3.4em;
+  font-weight: 400;
+  color: #8b9185;
+}
+
+.code-line .k {
+  color: #9ecbff;
+}
+
+.code-line .s {
+  color: #ffc09a;
+}
+
+.code-line .c {
+  color: #8f9589;
+}
+
+.code-line[data-key] {
+  background: var(--color-acid);
+  color: var(--color-ink);
+}
+
+.code-line[data-key="refused"] {
+  background: var(--color-refused);
+}
+
+.code-line[data-key] > * {
+  color: inherit;
+}
+
+/* Request path: one flat body of colour runs down the lane behind the stops. */
+.lane {
+  --at: 0;
+  --stops: 4;
+  position: relative;
+  isolation: isolate;
+}
+
+.lane-run,
+.lane-stop {
+  position: absolute;
+  z-index: -1;
+}
+
+.lane-run {
+  inset: 0;
+  background: var(--color-acid);
+  transform: scaleY(calc(var(--at) / var(--stops)));
+  transform-origin: top;
+  transition: transform 420ms cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.lane-stop {
+  inset-inline: 0;
+  top: calc(100% * var(--at) / var(--stops));
+  height: calc(100% / var(--stops));
+  background: var(--color-refused);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.lane-stop[data-on] {
+  transform: scaleY(1);
+  transition: transform 180ms cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+@media (min-width: 1180px) {
+  .lane-run {
+    transform: scaleX(calc(var(--at) / var(--stops)));
+    transform-origin: left;
+  }
+
+  .lane-stop {
+    inset-block: 0;
+    top: 0;
+    left: calc(100% * var(--at) / var(--stops));
+    width: calc(100% / var(--stops));
+    height: auto;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .lane-stop[data-on] {
+    transform: scaleX(1);
+  }
+}
+
+/* The reply is the biggest thing on the screen. "401 Unauthorized" sets the size. */
+.reply {
+  font-size: calc((100vw - 2 * var(--edge)) / 6.75);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+.reply > span:first-child {
+  display: block;
+  font-size: 38vw;
+  line-height: 0.8;
+}
+
+@media (min-width: 1180px) {
+  .reply {
+    font-size: min(20svh, calc((100vw - 2 * var(--edge)) / 8.2));
+    line-height: 0.92;
+    white-space: nowrap;
+  }
+
+  .reply > span:first-child {
+    display: inline;
+    font-size: inherit;
+    line-height: inherit;
+  }
+}
+
+/* Rises from behind the lane once the reply is in. */
+.reply-in {
+  transform: translateY(104%);
+}
+
+.reply-in[data-on] {
+  transform: none;
+  transition: transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* Every word starts where the text under it starts, without the white space its
+   first letter carries. */
+.name-word {
+  display: block;
+  margin-left: var(--lead);
+  white-space: nowrap;
+}
+
+@media (min-width: 1180px) {
+  .name-word {
+    display: inline;
+    margin-left: 0;
+  }
+
+  .name-word:first-child {
+    margin-left: var(--lead);
+  }
+
+  [data-name] {
+    white-space: nowrap;
+  }
+}
+
+/* A project's name is set as wide as the poster it stands on. */
+.project-name {
+  width: fit-content;
+  padding-bottom: var(--tail);
+  font-size: calc((100vw - 2 * var(--edge)) / var(--em));
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+}
+
+.placard {
+  padding-top: clamp(22px, 1.7vw, 34px);
+}
+
+/* A project's own colour, wherever the project turns up. */
+.field {
+  background: var(--field);
+  color: var(--on-field);
+}
+
+/* Spaced from outside: the box has to be the name and nothing else, or it
+   does not line up with the title it turns into. */
+.placard > .project-name {
+  margin: 0 var(--edge) clamp(18px, 1.4vw, 28px);
+}
+
+.placard-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.2em;
+  padding: clamp(20px, 1.7vw, 34px) var(--edge) clamp(20px, 1.5vw, 30px);
+  font-size: clamp(17px, 1.2vw, 22px);
+  line-height: 1.48;
+}
+
+@media (min-width: 1180px) {
+  .placard {
+    --name: min(calc((100vw - 2 * var(--edge)) / var(--em-line)), 32svh);
+    /* What the name leaves free. The screen is as wide as that height allows. */
+    --rest: calc(100svh - 56px - 0.84 * var(--name) - 3.1vw);
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(58vw, calc(1.6 * var(--rest)), 65vw);
+    min-height: calc(100svh - 56px);
+  }
+
+  .placard > .project-name {
     grid-column: 1 / -1;
+    font-size: var(--name);
   }
+
+  /* Stands on the bottom edge when there is room to spare, runs off it when not. */
+  .placard-screen {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    align-content: safe end;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .placard-text {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 0;
+    font-size: clamp(17px, min(1.4vw, 2.45svh), 27px);
+  }
+}
+
+/* Each poster is pasted over the one before. Only where a whole poster fits in
+   the window, so nothing on it is ever out of reach. */
+@media (min-width: 1240px) and (min-height: 650px) and (prefers-reduced-motion: no-preference),
+  (min-width: 1340px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .placard {
+    position: sticky;
+    top: 56px;
+    height: calc(100svh - 56px);
+    margin-bottom: 24svh;
+  }
+
+  .placard:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* On its own page the name may not push the first sentence off the screen. */
+.case-name {
+  width: fit-content;
+  padding-bottom: var(--tail);
+  font-size: calc((100vw - 2 * var(--edge)) / var(--em));
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 1180px) {
+  .case-name {
+    font-size: min(calc((100vw - 2 * var(--edge)) / var(--em-line)), 46svh);
+  }
+}
+
+/* The step being read is the dark one. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .flow > li {
+      animation: read linear both;
+      animation-timeline: view();
+      animation-range: cover 18% cover 42%;
+    }
+  }
+}
+
+@keyframes read {
+  from {
+    color: rgb(11 13 12 / 0.34);
+  }
+}
+
+/* Ledger figures: tabular, right-aligned, and big enough to compare. */
+.money {
+  width: 24%;
+  padding-block: 0.4rem;
+  text-align: right;
+  vertical-align: baseline;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.7vw, 32px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-total {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 5.6vw, 112px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1179px) {
+  .money {
+    width: 31%;
+  }
+}
+
+/* Study, training, and teaching on one axis: every plane is placed by month. */
+.stretch {
+  position: relative;
+  padding-inline: var(--edge);
+}
+
+.stretch-plane {
+  display: block;
+  height: 18px;
+  margin-top: 14px;
+  margin-left: calc(var(--from) * 100%);
+  width: calc((var(--to) - var(--from)) * 100%);
+  transform-origin: left;
+}
+
+@media (max-width: 1179px) {
+  .stretch {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stretch-plane {
+    order: 3;
+  }
+
+  .stretch-detail {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .stretch {
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: calc(var(--split) * 100%) minmax(0, 1fr);
+    align-items: center;
+    min-height: clamp(104px, 8vw, 170px);
+    padding-inline: 0;
+  }
+
+  .stretch-plane {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    height: auto;
+    margin-top: 0;
+  }
+
+  .stretch-name {
+    order: 2;
+    padding: 14px 16px;
+    /* A short plane has no room for its own name, so the name stands beside it. */
+    margin-left: calc((var(--to) - var(--split)) / (1 - var(--split)) * 100%);
+  }
+
+  .stretch-name[data-inside] {
+    margin-left: 0;
+  }
+
+  .stretch-detail {
+    order: 1;
+    padding: 14px 2.4vw 14px var(--edge);
+  }
+
+  .stretch-study .stretch-name {
+    order: 1;
+    padding-left: var(--edge);
+  }
+
+  .stretch-study .stretch-detail {
+    order: 2;
+    max-width: 60ch;
+    padding-left: 16px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stretch-plane {
+      animation: plane-out linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes plane-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The address fills the measure: one line on wide screens, two on phones. */
+.email {
+  font-size: calc((100vw - 2 * var(--edge)) / 6.98);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 1180px) {
+  .email {
+    font-size: calc((100vw - 2 * var(--edge)) / 12.62);
+  }
+}
+
+.sheet[open] {
+  animation: sheet-up 360ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(6vh);
+  }
+}
+
+[data-scroll] {
+  scrollbar-width: thin;
+  scrollbar-color: #7c8276 transparent;
+}
+
+/* The page behind an open dialog stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgb(11 13 12 / 0.86);
+}
+
+/* Opening a project: its name travels from the poster to the top of its page.
+   `carryName` marks the one that was picked. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(project-name) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
   html {
     scroll-behavior: auto;
   }
@@ -1527,246 +888,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .scroll-progress,
-  .system-packet,
-  .data-packet,
-  .hero-packet,
-  .project-deck-progress {
-    display: none;
-  }
-
-  .horizontal-pin-strip {
-    transform: none !important;
-  }
-
-  .hero-grid,
-  .hero-paths,
-  .hero-path-flow,
-  .hero-atmosphere-backplane,
-  .hero-atmosphere-bloom,
-  .hero-atmosphere-floor-wrap,
-  .hero-atmosphere-beam,
-  .architecture-mote,
-  .profile-mote,
-  .ink-field-grid,
-  .ink-field-ticks,
-  .ink-field-fiber,
-  .ink-field-dust,
-  .ink-field-leak,
-  .marquee-track {
-    display: none !important;
-  }
-
-  .marquee-static {
-    display: flex !important;
-  }
-
-  .marquee-window {
-    overflow: visible !important;
-  }
-
-  .marquee-window::before,
-  .marquee-window::after,
-  .tech-ticker-motion-toggle {
-    display: none !important;
-  }
-
-  .project-deck {
-    padding-bottom: 0 !important;
-    perspective: none !important;
-  }
-
-  /* Unpin the deck entirely: reduced motion should get a plain list. */
-  .project-card {
-    height: auto !important;
-    min-height: 0 !important;
-    position: relative !important;
-    inset: auto !important;
-    display: block !important;
-    overflow: visible !important;
-    transform: none !important;
-    translate: none !important;
-    scale: none !important;
-    rotate: none !important;
-    clip-path: none !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-  }
-
-  .project-art-motion {
-    transform: none !important;
-    translate: none !important;
-    scale: none !important;
-    rotate: none !important;
-  }
-
-  .project-art-media {
-    transform: none !important;
-  }
-
-  .project-main,
-  .project-aside {
-    opacity: 1 !important;
-  }
-
-  .project-art {
-    height: min(56vw, 770px) !important;
-    min-height: 520px !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (max-width: 680px) {
-  .project-art {
-    height: clamp(220px, 72vw, 310px) !important;
-    min-height: 0 !important;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Phone rhythm.
-
-   The section paddings are written as `clamp()` with a desktop-sized floor, so
-   a phone inherited the desktop rhythm rather than one chosen for it: 96–110px
-   of padding above AND below each section, which on an 812px screen is roughly
-   a quarter of the viewport spent on emptiness before anything is read, and a
-   page that ran to 28 screens of scrolling. The horizontal gutter had the
-   opposite problem at 14px, running text almost to the bezel.
-
-   Set once here rather than in each section's class list: the sections share a
-   rhythm, and it should be changeable in one place.
---------------------------------------------------------------------------- */
-@media (max-width: 480px) {
-  #top,
-  #profile,
-  #architecture,
-  #work,
-  #stack,
-  #tech,
-  #experience,
-  #education,
-  #certificates,
-  #contact {
-    padding-inline: 20px;
-  }
-
-  #profile,
-  #architecture,
-  #work,
-  #stack,
-  #tech,
-  #experience,
-  #education,
-  #certificates {
-    padding-block: 68px;
-  }
-
-  /* The front-end chapter follows immediately after the backend system map.
-     A shorter exit here keeps the hand-off feeling deliberate on phones. */
-  #architecture {
-    padding-bottom: 40px;
-  }
-
-  /* The hero keeps its header clearance; only the tail is trimmed. */
-  #top {
-    padding-bottom: 40px;
-  }
-}
-
-/* Extra-small phones need their own density tier. At 320px the previous
-   phone rhythm still produced a 21k+ pixel page: the content fitted the
-   viewport, but repeated 68px section padding and tall card internals made
-   every chapter feel oversized. Keep readable 15–16px copy and 44px controls;
-   reclaim space from layout chrome, gaps and decorative surfaces instead. */
-@media (max-width: 360px) {
-  #top,
-  #profile,
-  #architecture,
-  #work,
-  #stack,
-  #tech,
-  #experience,
-  #education,
-  #certificates,
-  #contact {
-    padding-inline: 16px;
-  }
-
-  #profile,
-  #architecture,
-  #work,
-  #stack,
-  #tech,
-  #experience,
-  #education,
-  #certificates {
-    padding-block: 52px;
-  }
-
-  #architecture {
-    padding-bottom: 32px;
-  }
-
-  #top {
-    padding-bottom: 24px;
-  }
-
-  .project-meta {
-    gap: 0.75rem;
-    padding: 0.875rem 0.75rem 1rem;
-  }
-
-  .project-copy-body {
-    gap: 0.6rem;
-  }
-
-  .project-aside {
-    gap: 0.6rem;
-    padding-top: 0.65rem;
-  }
-
-  .project-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .project-metric,
-  .project-metric:last-child:nth-child(odd) {
-    grid-column: auto;
-  }
-
-  .project-metric {
-    min-height: 48px;
-    gap: 0.25rem;
-    padding: 0.45rem 0.45rem;
-  }
-
-  .project-metric-label {
-    font-size: 10px;
-  }
-
-  .project-metric-value {
-    font-size: 12px;
-  }
-
-  .project-stack-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.375rem;
-  }
-
-  .project-tech {
-    overflow-wrap: anywhere;
-    padding: 0.34rem 0.42rem;
-    font-size: 10px;
-    white-space: normal;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (max-width: 360px) {
-  .project-art {
-    height: clamp(188px, 64vw, 216px) !important;
   }
 }

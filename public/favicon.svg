@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="favicon-title" shape-rendering="geometricPrecision">
-  <title id="favicon-title">Fajar Rafsan</title>
-  <rect width="32" height="32" fill="#0b0d0c"/>
-  <path fill="#d8ff3e" d="M0 0h27l5 5v27H5l-5-5Z"/>
-  <path fill="#0b0d0c" fill-rule="evenodd" d="M2.5 2.5h12v4.6h-7.5v5.4h6v4.6h-6v12.4H2.5V2.5Zm11.7 27L18.4 2.5H21l-4.2 27h-2.6Zm6-27h6.5l3 2.8v8l-2.2 2.5 2.3 13.7h-4.1L24.1 19v10.5h-3.9V2.5Zm3.9 4.5v5.5H26l.7-.8v-4L26 7h-1.9Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Fajar Rafsan</title>
+  <path fill="#d8ff3e" d="M0 0H32V32H0Z"/>
+  <path fill="#0b0d0c" d="M4 4H16V9H10V14H16V19H10V28H4Z"/>
+  <path fill="#0b0d0c" d="M18 4H20.2C25.1 4 28 7 28 11.5C28 14.6 26.5 16.8 24 17.8L28.4 28H22L18 19V14H19.4C21 14 22 13.1 22 11.5C22 9.9 21 9 19.4 9H18Z"/>
 </svg>

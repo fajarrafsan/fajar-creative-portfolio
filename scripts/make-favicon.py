@@ -1,146 +1,122 @@
-"""Rasterize the F/R mark into PNG and ICO favicons."""
+"""Turn public/favicon.svg into the PNG and ICO icons.
+
+The SVG is the only drawing. Change it there, keep app/components/logo-mark.tsx
+the same, then run this file. It needs nothing but Python itself, and reads just
+what the mark uses: filled paths made of M, L, H, V, C and Z in capitals.
+"""
 
 from __future__ import annotations
 
+import re
 import struct
 import zlib
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-ROOT = PROJECT_ROOT / "public"
-ACID = (216, 255, 62, 255)
-INK = (11, 13, 12, 255)
+ROOT = Path(__file__).resolve().parents[1] / "public"
+SHEET = 32  # viewBox of the SVG
+FINE = 8  # samples per pixel, in each direction
 
-# The clipped-corner tile mirrors the technical corner marks used throughout
-# the portfolio. At favicon size it gives the mark a stronger silhouette than
-# a generic full square, while keeping almost the whole canvas available.
-BADGE = [(0.0, 0.0), (27.0, 0.0), (32.0, 5.0), (32.0, 32.0), (5.0, 32.0), (0.0, 27.0)]
-
-# Matching public/favicon.svg, 32-unit design space, even-odd fill.
-PATHS = [
-    # F
-    [
-        (2.5, 2.5),
-        (14.5, 2.5),
-        (14.5, 7.1),
-        (7.0, 7.1),
-        (7.0, 12.5),
-        (13.0, 12.5),
-        (13.0, 17.1),
-        (7.0, 17.1),
-        (7.0, 29.5),
-        (2.5, 29.5),
-    ],
-    # slash
-    [(14.2, 29.5), (18.4, 2.5), (21.0, 2.5), (16.8, 29.5)],
-    # R outer
-    [
-        (20.2, 2.5),
-        (26.7, 2.5),
-        (29.7, 5.3),
-        (29.7, 13.3),
-        (27.5, 15.8),
-        (29.8, 29.5),
-        (25.7, 29.5),
-        (24.1, 19.0),
-        (24.1, 29.5),
-        (20.2, 29.5),
-    ],
-    # R counter (even-odd hole)
-    [
-        (24.1, 7.0),
-        (26.0, 7.0),
-        (26.7, 7.7),
-        (26.7, 11.7),
-        (26.0, 12.5),
-        (24.1, 12.5),
-    ],
-]
+Point = tuple[float, float]
+Colour = tuple[int, int, int]
 
 
-def even_odd(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
-    inside = False
-    j = len(poly) - 1
-    for i, (xi, yi) in enumerate(poly):
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y):
-            t = (y - yi) / (yj - yi + 1e-12)
-            if x < xi + t * (xj - xi):
-                inside = not inside
-        j = i
-    return inside
+def curve(a: Point, b: Point, c: Point, d: Point, steps: int = 48) -> list[Point]:
+    """Points along a cubic curve, without the start."""
+    points = []
+    for i in range(1, steps + 1):
+        t = i / steps
+        k = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3)
+        points.append((k[0] * a[0] + k[1] * b[0] + k[2] * c[0] + k[3] * d[0], k[0] * a[1] + k[1] * b[1] + k[2] * c[1] + k[3] * d[1]))
+    return points
 
 
-def sample(u: float, v: float) -> tuple[int, int, int, int]:
-    if not even_odd(u, v, BADGE):
-        return INK
+def polygon(d: str) -> list[Point]:
+    points: list[Point] = []
+    for command, rest in re.findall(r"([A-Za-z])([^A-Za-z]*)", d):
+        n = [float(value) for value in re.findall(r"-?\d*\.?\d+", rest)]
+        if command in "ML":
+            points += list(zip(n[::2], n[1::2]))
+        elif command == "H":
+            points += [(x, points[-1][1]) for x in n]
+        elif command == "V":
+            points += [(points[-1][0], y) for y in n]
+        elif command == "C":
+            pairs = list(zip(n[::2], n[1::2]))
+            for i in range(0, len(pairs), 3):
+                points += curve(points[-1], *pairs[i : i + 3])
+        elif command != "Z":
+            raise ValueError(f"path command {command} is not supported")
+    return points
 
-    hits = 0
-    for poly in PATHS:
-        if even_odd(u, v, poly):
-            hits += 1
-    return INK if hits % 2 == 1 else ACID
+
+def read_mark() -> list[tuple[Colour, list[Point]]]:
+    svg = (ROOT / "favicon.svg").read_text(encoding="utf-8")
+    shapes = re.findall(r'<path fill="#([0-9a-f]{6})" d="([^"]+)"', svg)
+    if not shapes:
+        raise ValueError("no paths found in favicon.svg")
+    return [(tuple(bytes.fromhex(colour)), polygon(d)) for colour, d in shapes]
 
 
-def png_bytes(size: int, samples: int = 4) -> bytes:
-    rows: list[bytes] = []
-    for y in range(size):
-        row = bytearray()
-        for x in range(size):
-            r = g = b = a = 0
-            for oy in range(samples):
-                for ox in range(samples):
-                    u = (x + (ox + 0.5) / samples) * 32 / size
-                    v = (y + (oy + 0.5) / samples) * 32 / size
-                    pr, pg, pb, pa = sample(u, v)
-                    r += pr
-                    g += pg
-                    b += pb
-                    a += pa
-            n = samples * samples
-            row.extend((r // n, g // n, b // n, a // n))
-        rows.append(b"\x00" + bytes(row))
+def with_room(mark: list[tuple[Colour, list[Point]]], scale: float = 0.84) -> list[tuple[Colour, list[Point]]]:
+    """The same mark smaller on its tile: phones round the corners of home screen icons."""
+    middle = SHEET / 2
+    tile, *letters = mark
+    return [tile] + [(colour, [(middle + (x - middle) * scale, middle + (y - middle) * scale) for x, y in shape]) for colour, shape in letters]
 
-    raw = b"".join(rows)
+
+def spans(shape: list[Point], y: float) -> list[tuple[float, float]]:
+    """Where a horizontal line at y runs through the inside of the shape."""
+    hits = []
+    for (x1, y1), (x2, y2) in zip(shape, shape[1:] + shape[:1]):
+        if (y1 > y) != (y2 > y):
+            hits.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+    hits.sort()
+    return list(zip(hits[::2], hits[1::2]))
+
+
+def png(size: int, mark: list[tuple[Colour, list[Point]]]) -> bytes:
+    step = SHEET / (size * FINE)
+    raw = bytearray()
+    for row in range(size):
+        total = [[0, 0, 0] for _ in range(size)]
+        for sub in range(FINE):
+            y = (row * FINE + sub + 0.5) * step
+            line: list[Colour] = [(255, 255, 255)] * (size * FINE)
+            for colour, shape in mark:
+                for left, right in spans(shape, y):
+                    a, b = round(left / step), round(right / step)
+                    line[a:b] = [colour] * (b - a)
+            for i, colour in enumerate(line):
+                cell = total[i // FINE]
+                for c in range(3):
+                    cell[c] += colour[c]
+        raw.append(0)
+        for cell in total:
+            raw += bytes(round(value / FINE**2) for value in cell)
 
     def chunk(tag: bytes, data: bytes) -> bytes:
-        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
     return (
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
         + chunk(b"IEND", b"")
     )
 
 
-def ico_from_pngs(images: list[tuple[int, bytes]]) -> bytes:
+def ico(images: list[tuple[int, bytes]]) -> bytes:
     offset = 6 + 16 * len(images)
-    entries: list[bytes] = []
-    payloads: list[bytes] = []
-    for size, png in images:
-        entries.append(
-            struct.pack(
-                "<BBBBHHII",
-                size if size < 256 else 0,
-                size if size < 256 else 0,
-                0,
-                0,
-                1,
-                32,
-                len(png),
-                offset,
-            )
-        )
-        payloads.append(png)
-        offset += len(png)
-    return struct.pack("<HHH", 0, 1, len(images)) + b"".join(entries) + b"".join(payloads)
+    entries = b""
+    for size, data in images:
+        entries += struct.pack("<BBBBHHII", size, size, 0, 0, 1, 24, len(data), offset)
+        offset += len(data)
+    return struct.pack("<HHH", 0, 1, len(images)) + entries + b"".join(data for _, data in images)
 
 
 def main() -> None:
-    ROOT.mkdir(parents=True, exist_ok=True)
-    assets = {
+    mark = read_mark()
+    names = {
         "favicon-16.png": 16,
         "favicon-32.png": 32,
         "favicon-48.png": 48,
@@ -148,20 +124,11 @@ def main() -> None:
         "icon-192.png": 192,
         "icon-512.png": 512,
     }
-    for name, size in assets.items():
-        (ROOT / name).write_bytes(png_bytes(size, samples=5 if size <= 48 else 3))
-        print(f"wrote {name}")
-
-    ico = ico_from_pngs(
-        [
-            (16, (ROOT / "favicon-16.png").read_bytes()),
-            (32, (ROOT / "favicon-32.png").read_bytes()),
-            (48, (ROOT / "favicon-48.png").read_bytes()),
-        ]
-    )
-    (ROOT / "favicon.ico").write_bytes(ico)
-    print("wrote favicon.ico")
-
+    made = {size: png(size, with_room(mark) if size >= 180 else mark) for size in names.values()}
+    for name, size in names.items():
+        (ROOT / name).write_bytes(made[size])
+    (ROOT / "favicon.ico").write_bytes(ico([(size, made[size]) for size in (16, 32, 48)]))
+    print("wrote", ", ".join([*names, "favicon.ico"]))
 
 
 if __name__ == "__main__":
